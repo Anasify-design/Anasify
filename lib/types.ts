@@ -1,0 +1,3 @@
+export type Profile={id:string;username:string;display_name:string|null;bio:string|null;avatar_url:string|null;cover_url?:string|null;website?:string|null;is_premium?:boolean;is_business?:boolean;created_at?:string};
+export type Pin={id:string;author_id:string;title:string;description:string|null;image_url:string;image_path:string|null;category:string|null;tags:string[]|null;is_public:boolean;is_sponsored?:boolean;affiliate_url?:string|null;affiliate_price?:string|null;affiliate_merchant?:string|null;created_at:string;profiles?:Profile|null;likes?:{count:number}[];comments?:{count:number}[];saves?:{count:number}[]};
+export type Board={id:string;owner_id:string;title:string;description:string|null;is_public:boolean;created_at:string};

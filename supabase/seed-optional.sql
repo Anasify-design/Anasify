@@ -1,0 +1,18 @@
+-- OPTIONAL sample content — clearly yours, deletable any time.
+-- Anasify never ships fake users, fake likes or fake comments.
+-- Easiest way to seed: log in to your live site and upload 10-20 of
+-- your own pins with the Create page. They are real pins, by you.
+--
+-- If you prefer SQL: first create your account on the site, upload
+-- images in Supabase > Storage > pins > (your user-id folder), copy
+-- each public URL, then remove the -- from the lines below and fill
+-- in YOUR values. Find your id in Table Editor > profiles.
+--
+-- insert into public.pins (author_id,title,description,image_url,category,tags)
+-- values ('YOUR-PROFILE-UUID','Your first idea','Welcome to Anasify',
+--         'https://YOUR-PROJECT.supabase.co/storage/v1/object/public/pins/YOUR-FILE.jpg',
+--         'nature', array['welcome','anasify']);
+--
+-- Delete all your sample pins later:
+-- delete from public.pins where author_id='YOUR-PROFILE-UUID' and 'anasify' = any(tags);
+select slug,name from public.categories order by sort;

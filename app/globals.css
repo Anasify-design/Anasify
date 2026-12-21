@@ -1,0 +1,11 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+html{scroll-behavior:smooth} body{background:#fff;color:#111;-webkit-font-smoothing:antialiased}
+.btn{@apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-semibold transition hover:scale-[1.03] active:scale-95 disabled:opacity-50}
+.btn-red{@apply btn bg-brand text-white hover:bg-branddark}
+.btn-grey{@apply btn bg-neutral-100 text-ink hover:bg-neutral-200}
+.input{@apply w-full rounded-2xl border-2 border-neutral-200 px-4 py-3 outline-none transition focus:border-brand}
+.chip{@apply shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition}
+@keyframes pop{0%{transform:scale(.7);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+@keyframes heart{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1)}}
+.animate-pop{animation:pop .6s cubic-bezier(.2,.9,.3,1.2) both}.animate-heart{animation:heart .35s ease}
+.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{scrollbar-width:none}
