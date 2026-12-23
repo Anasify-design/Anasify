@@ -12,7 +12,9 @@ function Inner(){const{user}=useAuth();const[pins,setPins]=useState<Pin[]>([]);c
  return <main className="mx-auto max-w-4xl px-4 py-12"><h1 className="text-4xl font-extrabold">Business Promotion</h1>
  <p className="mt-2 text-neutral-500">Promote a pin as a clearly labelled <b>Sponsored</b> pin. Campaigns are saved for real; charging starts only when the owner connects payments.</p>
  <form className="mt-8 grid gap-3 rounded-[28px] bg-neutral-50 p-6" onSubmit={async e=>{e.preventDefault();if(!user||!pinId)return;
-   const{error}=await supabase.from("campaigns").insert({owner_id:user.id,pin_id:pinId,goal,budget_pkr:budget,audience,duration_days:days,status:"pending_payment"});
+   if(budget<300||budget>10000000){setMsg("Budget must be between Rs 300 and Rs 10,000,000.");return}
+   if(days<1||days>90){setMsg("Duration must be 1-90 days.");return}
+   const{error}=await supabase.from("campaigns").insert({owner_id:user.id,pin_id:pinId,goal,budget_pkr:budget,audience,duration_days:days});
    setMsg(error?error.message:"Campaign saved ✓ Status: pending payment (no charge yet).");load()}}>
   <select className="input" required value={pinId} onChange={e=>setPinId(e.target.value)}><option value="">Choose your public pin…</option>
    {pins.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select>
@@ -29,6 +31,8 @@ function Inner(){const{user}=useAuth();const[pins,setPins]=useState<Pin[]>([]);c
   {c.pins?.image_url&&<>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={c.pins.image_url} alt="" className="h-16 w-14 rounded-2xl object-cover"/></>}
   <div className="min-w-0 flex-1"><b className="block truncate">{c.pins?.title}</b>
   <span className="text-sm text-neutral-500">{c.goal} · Rs {Number(c.budget_pkr).toLocaleString()} · {c.duration_days} days · {c.audience}</span></div>
-  <span className="chip bg-amber-50 text-amber-700">{c.status.replaceAll("_"," ")}</span></div>)}
+  <span className="chip bg-amber-50 text-amber-700">{c.status.replaceAll("_"," ")}</span>
+  <button className="btn-grey !px-3 !py-2 text-sm" onClick={async()=>{
+    if(confirm("Delete this campaign?")){await supabase.from("campaigns").delete().eq("id",c.id);load()}}}>Delete</button></div>)}
  {campaigns.length===0&&<p className="text-neutral-400">No campaigns yet.</p>}</div></main>}
 export default function P(){return <Protected><Inner/></Protected>}

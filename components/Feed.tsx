@@ -3,10 +3,10 @@ import {useCallback,useEffect,useRef,useState} from "react";import Link from "ne
 import {supabase,isConfigured} from "@/lib/supabase";import {CATEGORIES} from "@/lib/categories";
 import type {Pin} from "@/lib/types";import PinCard from "./PinCard";import {useAuth} from "./AuthProvider";
 const PAGE=24;
-export const PIN_SELECT="*, profiles:author_id(id,username,display_name,avatar_url,is_premium), likes(count), comments(count), saves(count)";
-export default function Feed({initialQuery="",heading,sub}:{initialQuery?:string;heading?:string;sub?:string}){
+export const PIN_SELECT="*, profiles:author_id(id,username,display_name,avatar_url,is_premium), likes(count), comments(count)";
+export default function Feed({initialQuery="",initialCategory="all",heading,sub}:{initialQuery?:string;initialCategory?:string;heading?:string;sub?:string}){
  const{user,profile}=useAuth();
- const[pins,setPins]=useState<Pin[]>([]);const[cat,setCat]=useState("all");const[q,setQ]=useState(initialQuery);
+ const[pins,setPins]=useState<Pin[]>([]);const[cat,setCat]=useState(initialCategory);const[q,setQ]=useState(initialQuery);
  const[page,setPage]=useState(0);const[done,setDone]=useState(false);const[loading,setLoading]=useState(true);const[err,setErr]=useState("");
  const[liked,setLiked]=useState<Set<string>>(new Set());const[saved,setSaved]=useState<Set<string>>(new Set());
  const sentinel=useRef<HTMLDivElement>(null);
@@ -18,10 +18,11 @@ export default function Feed({initialQuery="",heading,sub}:{initialQuery?:string
   if(!isConfigured){setLoading(false);return} setLoading(true);
   let query=supabase.from("pins").select(PIN_SELECT).eq("is_public",true).order("created_at",{ascending:false}).range(p*PAGE,p*PAGE+PAGE-1);
   if(cat!=="all")query=query.eq("category",cat);
-  const term=q.trim().replace(/[,()%]/g," ");
-  if(term)query=query.or(`title.ilike.%${term}%,description.ilike.%${term}%`);
+  const term=q.trim().toLowerCase().replace(/[,()%_\\]/g," ").replace(/\s+/g," ").trim();
+  if(term){const tag=term.replace(/\s+/g,"-");
+   query=query.or(`title.ilike.%${term}%,description.ilike.%${term}%,category.ilike.%${term}%,tags.cs.{${tag}}`)}
   const{data,error}=await query;
-  if(error)setErr(error.message); else {const rows=(data||[]) as unknown as Pin[];
+  if(error)setErr(error.message); else {setErr("");const rows=(data||[]) as unknown as Pin[];
     setPins(prev=>replace?rows:[...prev,...rows.filter(r=>!prev.some(x=>x.id===r.id))]);setDone(rows.length<PAGE)}
   setLoading(false)},[cat,q]);
  useEffect(()=>{setPage(0);setDone(false);load(0,true)},[load]);
@@ -37,7 +38,7 @@ export default function Feed({initialQuery="",heading,sub}:{initialQuery?:string
    <button onClick={()=>{setPage(0);load(0,true)}} className="chip bg-red-50 text-brand">↻ Refresh</button>
   </div>
   {q&&<p className="px-2 py-2 text-sm text-neutral-500">Results for <b className="text-ink">“{q}”</b> · <button className="font-semibold text-brand" onClick={()=>setQ("")}>Clear</button></p>}
-  {err&&<p className="m-2 rounded-2xl bg-red-50 p-4 text-sm text-red-700">{err}</p>}
+  {err&&<p className="m-2 rounded-2xl bg-red-50 p-4 text-sm text-red-700">{err} <button className="font-bold underline" onClick={()=>{setErr("");load(0,true)}}>Retry</button></p>}
   {!isConfigured?<Empty title="Connect Supabase to go live" text="Add your Supabase URL and anon key, run supabase/schema.sql, and real pins from real people will appear here."/>:
    pins.length===0&&!loading?<Empty title="No pins here yet" text="Be the first to share an idea. Upload a pin and it will appear in this public feed for everyone."/>:
   <section className="columns-2 gap-4 pt-2 sm:columns-3 lg:columns-4 xl:columns-5">
