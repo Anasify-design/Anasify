@@ -56,5 +56,33 @@ export async function syncPinImageBucket(pin:Pin,wantPublic:boolean):Promise<{im
   await supabase.storage.from(current).remove([pin.image_path]);
   return{image_bucket:target,image_url,image_path:pin.image_path};
 }
+// Download the pin's original image. The API route verifies access with
+// RLS/storage policies first and returns a URL (short-lived signed URL for
+// private pins). We fetch it as a blob so the file saves with the pin-title
+// filename at original quality; if the blob fetch is blocked we fall back
+// to a direct link (the URL already carries a download disposition).
+export async function downloadPinImage(pin:Pick<Pin,"id"|"title">):Promise<string>{
+  const{data:{session}}=await supabase.auth.getSession();
+  const res=await fetch(`/api/pins/${pin.id}/download`,{
+    headers:session?.access_token?{Authorization:`Bearer ${session.access_token}`}:{}});
+  const body=await res.json().catch(()=>({}));
+  if(!res.ok||!body.url)throw new Error(body.error||"Download failed. Please try again.");
+  const filename:string=body.filename||"anasify-pin.jpg";
+  try{
+    const fileRes=await fetch(body.url);
+    if(!fileRes.ok)throw new Error("fetch failed");
+    const blob=await fileRes.blob();
+    if(!blob.size)throw new Error("empty file");
+    const objectUrl=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=objectUrl;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(objectUrl),4000);
+  }catch{
+    const a=document.createElement("a");
+    a.href=body.url;a.download=filename;a.rel="noopener";
+    document.body.appendChild(a);a.click();a.remove();
+  }
+  return filename;
+}
 export const RESERVED_USERNAMES=new Set(["login","signup","explore","search","create","boards","premium","business","monetization","notifications","settings","about","privacy","terms","help","contact","auth","forgot-password","pin","admin","anasify","support","api"]);
 export const isHttpsUrl=(v:string)=>{try{return new URL(v).protocol==="https:"}catch{return false}};

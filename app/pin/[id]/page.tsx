@@ -3,7 +3,7 @@ import {useEffect,useState,useCallback} from "react";import Link from "next/link
 import {useRouter} from "next/navigation";
 import {supabase} from "@/lib/supabase";import {useAuth} from "@/components/AuthProvider";import Avatar from "@/components/Avatar";
 import {PIN_SELECT} from "@/components/Feed";import {CATEGORIES,categoryName} from "@/lib/categories";import type {Pin,Board} from "@/lib/types";
-import {resolvePinImage,isLegacyExposed,syncPinImageBucket,isHttpsUrl} from "@/lib/images";
+import {resolvePinImage,isLegacyExposed,syncPinImageBucket,isHttpsUrl,downloadPinImage} from "@/lib/images";
 type Comment={id:string;body:string;parent_id:string|null;author_id:string;created_at:string;profiles?:any};
 export default function PinPage({params}:{params:{id:string}}){
  const{user}=useAuth();const r=useRouter();const[pin,setPin]=useState<Pin|null>(null);const[comments,setComments]=useState<Comment[]>([]);
@@ -11,6 +11,7 @@ export default function PinPage({params}:{params:{id:string}}){
  const[saved,setSaved]=useState(false);const[following,setFollowing]=useState(false);const[boards,setBoards]=useState<Board[]>([]);
  const[board,setBoard]=useState("");const[msg,setMsg]=useState("");const[missing,setMissing]=useState(false);
  const[img,setImg]=useState("");const[editing,setEditing]=useState(false);const[busy,setBusy]=useState(false);
+ const[downloading,setDownloading]=useState(false);
  const[form,setForm]=useState({title:"",description:"",category:"nature",tags:"",is_public:true,affiliate_url:""});
  const load=useCallback(async()=>{
   const{data}=await supabase.from("pins").select(PIN_SELECT).eq("id",params.id).maybeSingle();
@@ -76,6 +77,10 @@ export default function PinPage({params}:{params:{id:string}}){
   if(error){setMsg(error.message);setBusy(false);return}
   if(pin!.image_path)await supabase.storage.from(pin!.image_bucket||"pins").remove([pin!.image_path]);
   r.push("/")}
+ async function download(){if(downloading)return;setDownloading(true);setMsg("");
+  try{const name=await downloadPinImage(pin!);setMsg(`Downloaded ✓ ${name}`)}
+  catch(err:any){setMsg(err.message||"Download failed. Please try again.")}
+  setDownloading(false)}
  const roots=comments.filter(c=>!c.parent_id);
  return <main className="mx-auto max-w-6xl px-3 py-6 sm:px-5">
   <article className="grid overflow-hidden rounded-[32px] bg-white shadow-card md:grid-cols-2">
@@ -90,6 +95,12 @@ export default function PinPage({params}:{params:{id:string}}){
        const url=location.href;
        if(navigator.share){try{await navigator.share({title:pin.title,url})}catch{}}
        else{await navigator.clipboard.writeText(url);setMsg("Link copied ✓")}}}>↗ Share</button>
+     <button onClick={download} disabled={downloading} aria-label="Download image"
+       className="btn-grey disabled:opacity-50">
+       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"
+         strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={downloading?"animate-bounce":""}>
+         <path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+       {downloading?"Downloading…":"Download"}</button>
      <select value={board} onChange={e=>setBoard(e.target.value)} aria-label="Choose board" className="rounded-full bg-neutral-100 px-3 py-2.5 text-sm font-semibold outline-none">
       <option value="">Choose board</option>{boards.map(b=><option key={b.id} value={b.id}>{b.title}</option>)}</select>
      <button onClick={toggleSave} className={saved?"btn bg-ink text-white":"btn-red"}>{saved?"Saved":"Save"}</button>
