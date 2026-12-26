@@ -19,4 +19,4 @@ export default function Explore(){const[cat,setCat]=useState("all");const[trendi
   <div className="mt-4 columns-2 gap-4 sm:columns-3 lg:columns-5">
    {trending.map(p=><PinCard key={p.id} pin={p}/>)}</div></>}
  <h2 className="mt-10 text-2xl font-extrabold">{cat==="all"?"Fresh ideas":"Category feed"}</h2></section>
- <Feed key={cat} initialCategory={cat}/></>}
+ <Feed key={cat} initialCategory={cat} placement={cat==="all"?"explore":"category"}/></>}

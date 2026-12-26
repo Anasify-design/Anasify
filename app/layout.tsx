@@ -11,7 +11,7 @@ export default function RootLayout({children}:{children:React.ReactNode}){return
   <img src="/app-icon.png" alt="Anasify" className="mx-auto h-12 w-12 rounded-2xl"/>
   <p className="mt-3 font-bold text-ink">Anas<span className="text-brand">ify</span></p><p>Discover. Create. Inspire.</p>
   <nav className="mt-4 flex flex-wrap justify-center gap-4 font-semibold">
-   <Link href="/explore">Explore</Link><Link href="/premium">Premium</Link><Link href="/business">Business</Link>
+   <Link href="/explore">Explore</Link><Link href="/premium">Premium</Link><Link href="/business">Business</Link><Link href="/advertise">Advertise</Link><Link href="/affiliate">Affiliate</Link>
    <Link href="/monetization">Monetization</Link><Link href="/about">About</Link><Link href="/help">Help</Link><Link href="/contact">Contact</Link><Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Service</Link></nav>
   <p className="mt-4">© {new Date().getFullYear()} Anasify</p></footer>
  <nav className="fixed inset-x-3 bottom-3 z-50 flex justify-around rounded-full bg-white/95 py-2.5 text-[11px] font-bold shadow-card backdrop-blur md:hidden">

@@ -84,5 +84,5 @@ export async function downloadPinImage(pin:Pick<Pin,"id"|"title">):Promise<strin
   }
   return filename;
 }
-export const RESERVED_USERNAMES=new Set(["login","signup","explore","search","create","boards","premium","business","monetization","notifications","settings","about","privacy","terms","help","contact","auth","forgot-password","pin","admin","anasify","support","api"]);
+export const RESERVED_USERNAMES=new Set(["login","signup","explore","search","create","boards","premium","business","monetization","notifications","settings","about","privacy","terms","help","contact","auth","forgot-password","pin","admin","anasify","support","api","advertise","checkout","payments","affiliate"]);
 export const isHttpsUrl=(v:string)=>{try{return new URL(v).protocol==="https:"}catch{return false}};

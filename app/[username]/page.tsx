@@ -44,7 +44,7 @@ export default function ProfilePage({params}:{params:{username:string}}){
    <p className="mt-4"><b className="text-brand">{followers}</b> followers · <b>{followingN}</b> following · <b>{pinCount}</b> pins</p>
    <div className="mt-5 flex justify-center gap-2">
     <button className="btn-grey" onClick={async()=>{await navigator.clipboard.writeText(location.href);alert("Profile link copied ✓")}}>Share</button>
-    {own?<><Link href="/settings/profile" className="btn-grey">Edit profile</Link><Link href="/create" className="btn-red">Create Pin</Link></>
+    {own?<><Link href="/settings/profile" className="btn-grey">Edit profile</Link><Link href="/create" className="btn-red">Create Pin</Link><Link href="/business" className="btn-grey">📣 Promote / Business</Link></>
     :<button className={following?"btn-grey":"btn-red"} onClick={async()=>{
       if(!user){r.push("/login");return}
       following?await supabase.from("follows").delete().eq("follower_id",user.id).eq("following_id",p.id)

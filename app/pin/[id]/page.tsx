@@ -4,6 +4,7 @@ import {useRouter} from "next/navigation";
 import {supabase} from "@/lib/supabase";import {useAuth} from "@/components/AuthProvider";import Avatar from "@/components/Avatar";
 import {PIN_SELECT} from "@/components/Feed";import {CATEGORIES,categoryName} from "@/lib/categories";import type {Pin,Board} from "@/lib/types";
 import {resolvePinImage,isLegacyExposed,syncPinImageBucket,isHttpsUrl,downloadPinImage} from "@/lib/images";
+import {recordAdEvent,adSessionId} from "@/lib/marketing";
 type Comment={id:string;body:string;parent_id:string|null;author_id:string;created_at:string;profiles?:any};
 export default function PinPage({params}:{params:{id:string}}){
  const{user}=useAuth();const r=useRouter();const[pin,setPin]=useState<Pin|null>(null);const[comments,setComments]=useState<Comment[]>([]);
@@ -35,17 +36,19 @@ export default function PinPage({params}:{params:{id:string}}){
  if(!pin)return <main className="p-20 text-center text-neutral-500">Loading…</main>;
  const own=user?.id===pin.author_id;
  const need=()=>{if(!user){r.push("/login");return true}return false};
+ const adConversion=(t:string)=>{try{const cid=sessionStorage.getItem("anasify-ad-campaign");
+   if(cid&&pin.is_sponsored)recordAdEvent("conversion",cid,"feed",t)}catch{}};
  async function toggleLike(){if(need())return;
   const{error}=liked?await supabase.from("likes").delete().eq("user_id",user!.id).eq("pin_id",pin!.id)
        :await supabase.from("likes").insert({user_id:user!.id,pin_id:pin!.id});
-  if(error)setMsg(error.message);else{setLiked(!liked);load()}}
+  if(error)setMsg(error.message);else{setLiked(!liked);if(!liked)adConversion("like");load()}}
  async function toggleSave(){if(need())return;
   if(saved){const{error}=await supabase.from("saves").delete().eq("user_id",user!.id).eq("pin_id",pin!.id);
    if(error){setMsg(error.message);return}}
   else{const{error}=await supabase.from("saves").insert({user_id:user!.id,pin_id:pin!.id,board_id:board||null});
    if(error){setMsg(error.message);return}
    if(board)await supabase.from("board_pins").upsert({board_id:board,pin_id:pin!.id,added_by:user!.id})}
-  setSaved(!saved);setMsg(saved?"Removed from saves":"Saved ✓")}
+  setSaved(!saved);if(!saved)adConversion("save");setMsg(saved?"Removed from saves":"Saved ✓")}
  async function toggleFollow(){if(need())return;
   const{error}=following?await supabase.from("follows").delete().eq("follower_id",user!.id).eq("following_id",pin!.author_id)
            :await supabase.from("follows").insert({follower_id:user!.id,following_id:pin!.author_id});
@@ -117,7 +120,9 @@ export default function PinPage({params}:{params:{id:string}}){
      {(pin.tags||[]).map(t=><Link key={t} href={`/search?q=${encodeURIComponent(t)}`} className="chip bg-neutral-100">#{t}</Link>)}</p>
     {pin.affiliate_url&&<div className="mt-5 rounded-3xl bg-neutral-50 p-4">
      <a href={pin.affiliate_url} target="_blank" rel="noopener noreferrer sponsored"
-      onClick={()=>supabase.from("affiliate_clicks").insert({pin_id:pin.id,user_id:user?.id||null}).then(()=>{})}
+      onClick={()=>{adConversion("shop_click");
+      const ref=new URLSearchParams(location.search).get("ref");
+      supabase.from("affiliate_clicks").insert({pin_id:pin.id,user_id:user?.id||null,referral_code:ref,session_id:adSessionId()}).then(()=>{})}}
       className="btn-red w-full">Shop this look {pin.affiliate_price?`· ${pin.affiliate_price}`:""}{pin.affiliate_merchant?` at ${pin.affiliate_merchant}`:""}</a>
      <p className="mt-2 text-center text-[11px] text-neutral-400">Affiliate link: the creator may earn a commission at no extra cost to you.</p></div>}
     {pin.profiles&&<div className="mt-6 flex items-center gap-3">
@@ -126,6 +131,7 @@ export default function PinPage({params}:{params:{id:string}}){
       <span><b className="block truncate">{pin.profiles.display_name||pin.profiles.username} {pin.profiles.is_premium?"👑":""}</b>
       <span className="text-sm text-neutral-500">@{pin.profiles.username}</span></span></Link>
      {!own&&<button onClick={toggleFollow} className={`ml-auto ${following?"btn-grey":"btn-red"}`}>{following?"Following":"Follow"}</button>}
+     {own&&pin.is_public&&<Link href={`/business/new?pin=${pin.id}&type=promoted_pin`} className="btn-red ml-auto">📣 Promote Pin</Link>}
      {own&&<span className="ml-auto flex gap-2">
        <button className="btn-grey" onClick={()=>setEditing(!editing)}>{editing?"Close":"Edit"}</button>
        <button disabled={busy} className="btn-grey !text-red-600" onClick={deletePin}>Delete</button></span>}

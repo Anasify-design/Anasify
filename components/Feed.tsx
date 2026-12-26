@@ -2,15 +2,21 @@
 import {useCallback,useEffect,useRef,useState} from "react";import Link from "next/link";
 import {supabase,isConfigured} from "@/lib/supabase";import {CATEGORIES} from "@/lib/categories";
 import type {Pin} from "@/lib/types";import PinCard from "./PinCard";import {useAuth} from "./AuthProvider";
+import {loadSettings,loadSponsored,type Placement,type SponsoredPin} from "@/lib/marketing";import {SponsoredCard} from "./marketing";
 const PAGE=24;
 export const PIN_SELECT="*, profiles:author_id(id,username,display_name,avatar_url,is_premium), likes(count), comments(count)";
-export default function Feed({initialQuery="",initialCategory="all",heading,sub}:{initialQuery?:string;initialCategory?:string;heading?:string;sub?:string}){
+export default function Feed({initialQuery="",initialCategory="all",heading,sub,placement="feed"}:{initialQuery?:string;initialCategory?:string;heading?:string;sub?:string;placement?:Placement}){
  const{user,profile}=useAuth();
  const[pins,setPins]=useState<Pin[]>([]);const[cat,setCat]=useState(initialCategory);const[q,setQ]=useState(initialQuery);
  const[page,setPage]=useState(0);const[done,setDone]=useState(false);const[loading,setLoading]=useState(true);const[err,setErr]=useState("");
  const[liked,setLiked]=useState<Set<string>>(new Set());const[saved,setSaved]=useState<Set<string>>(new Set());
+ const[sponsored,setSponsored]=useState<SponsoredPin[]>([]);const[adEvery,setAdEvery]=useState(8);
  const sentinel=useRef<HTMLDivElement>(null);
  useEffect(()=>setQ(initialQuery),[initialQuery]);
+ useEffect(()=>{if(profile?.is_premium){setSponsored([]);return}
+  let live=true;(async()=>{const[settings,ads]=await Promise.all([loadSettings(),loadSponsored(placement,cat)]);
+   if(!live)return;setAdEvery(settings.ad_frequency||8);setSponsored(ads)})();
+  return()=>{live=false}},[placement,cat,profile?.is_premium]);
  useEffect(()=>{if(!user)return;(async()=>{
    const[a,b]=await Promise.all([supabase.from("likes").select("pin_id").eq("user_id",user.id),supabase.from("saves").select("pin_id").eq("user_id",user.id)]);
    setLiked(new Set((a.data||[]).map((x:any)=>x.pin_id)));setSaved(new Set((b.data||[]).map((x:any)=>x.pin_id)))})()},[user]);
@@ -29,6 +35,7 @@ export default function Feed({initialQuery="",initialCategory="all",heading,sub}
  useEffect(()=>{const el=sentinel.current;if(!el)return;
   const io=new IntersectionObserver(e=>{if(e[0].isIntersecting&&!loading&&!done&&pins.length){const n=page+1;setPage(n);load(n)}},{rootMargin:"600px"});
   io.observe(el);return()=>io.disconnect()},[loading,done,page,pins.length,load]);
+ const visibleSponsored=sponsored.filter(x=>!pins.some(p=>p.id===x.pin.id));
  return <main className="mx-auto max-w-[1500px] px-3 pb-20 sm:px-5">
   {heading&&<section className="px-2 pb-2 pt-8 text-center"><h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">{heading}</h1>
    {sub&&<p className="mx-auto mt-3 max-w-xl text-neutral-500">{sub}</p>}</section>}
@@ -44,8 +51,13 @@ export default function Feed({initialQuery="",initialCategory="all",heading,sub}
   <section className="columns-2 gap-4 pt-2 sm:columns-3 lg:columns-4 xl:columns-5">
    {pins.map((p,i)=><div key={p.id} className="break-inside-avoid">
      <PinCard pin={p} liked={liked.has(p.id)} saved={saved.has(p.id)}/>
+     {/* Sponsored pins: approved + paid + active campaigns only,
+         labelled, modest frequency, hidden for Premium. */}
+     {visibleSponsored.length>0&&i>0&&(i+1)%adEvery===0&&(()=>{
+       const item=visibleSponsored[Math.floor(i/adEvery)%visibleSponsored.length];
+       return item&&item.pin.id!==p.id?<SponsoredCard key={item.campaign.id+i} item={item} placement={placement}/>:null})()}
      {/* AdMob-ready slot: hidden for Premium. On the web use AdSense; AdMob itself needs the future Android/iOS app. */}
-     {i>0&&i%11===0&&!profile?.is_premium&&<aside className="mb-4 grid min-h-44 place-items-center rounded-[22px] border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center">
+     {visibleSponsored.length===0&&i>0&&i%11===0&&!profile?.is_premium&&<aside className="mb-4 grid min-h-44 place-items-center rounded-[22px] border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center">
        <div><span className="rounded-full bg-neutral-200 px-2.5 py-1 text-[11px] font-bold">AD</span>
        <p className="mt-3 font-bold">Your ad space</p><p className="mt-1 text-xs text-neutral-500">Connect AdSense on web, AdMob in the mobile app.</p>
        <Link href="/premium" className="mt-3 inline-block text-xs font-bold text-brand">Go Premium — no ads</Link></div></aside>}
