@@ -13,7 +13,7 @@ export default function Nav(){
   {!isConfigured&&<p className="bg-ink px-4 py-2 text-center text-xs text-white">Setup needed: add your Supabase URL and anon key (see DEPLOYMENT_GUIDE.md).</p>}
   <div className="mx-auto flex max-w-[1500px] items-center gap-2 px-3 py-3 sm:gap-3 sm:px-5">
    <Logo/>
-   <nav className="ml-1 hidden items-center gap-1 lg:flex">{links.map(([n,h])=>
+   <nav className="ml-1 hidden items-center gap-1 lg:flex">{[...links,["Advertise","/advertise"],...(profile?.is_admin?[["Dashboard","/admin"]]:[])].map(([n,h])=>
     <Link key={h} href={h} className={`rounded-full px-4 py-2.5 font-semibold transition ${path===h?"bg-ink text-white":"hover:bg-neutral-100"}`}>{n}</Link>)}</nav>
    <form onSubmit={search} className="hidden min-w-0 flex-1 md:block">
     <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search for ideas…" className="w-full rounded-full bg-neutral-100 px-5 py-3 outline-none ring-brand transition focus:bg-white focus:ring-2"/></form>
@@ -31,6 +31,6 @@ export default function Nav(){
    </div>
   </div>
   <form onSubmit={search} className="px-3 pb-3 md:hidden"><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search for ideas…" className="w-full rounded-full bg-neutral-100 px-5 py-3 outline-none focus:ring-2 focus:ring-brand"/></form>
-  {open&&<nav className="grid gap-1 border-t px-4 py-3 lg:hidden">{[...links,["Notifications","/notifications"],["Advertise","/advertise"],["Payments","/payments"],["Affiliate","/affiliate"],...(profile?.is_admin?[["Admin","/admin"]]:[]),["Monetization","/monetization"],["About","/about"],["Help","/help"],["Privacy","/privacy"],["Terms","/terms"],["Contact","/contact"]].map(([n,h])=>
+  {open&&<nav className="grid gap-1 border-t px-4 py-3 lg:hidden">{[...links,["Notifications","/notifications"],["Advertise","/advertise"],["Payments","/payments"],["Affiliate","/affiliate"],...(profile?.is_admin?[["Dashboard","/admin"]]:[]),["Monetization","/monetization"],["About","/about"],["Help","/help"],["Privacy","/privacy"],["Terms","/terms"],["Contact","/contact"]].map(([n,h])=>
    <Link key={h} href={h} onClick={()=>setOpen(false)} className="rounded-2xl px-4 py-3 font-semibold hover:bg-neutral-100">{n}</Link>)}</nav>}
  </header>}
